@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
+
 import javax.crypto.SecretKey;
 
 import java.nio.charset.StandardCharsets;
@@ -22,8 +23,6 @@ public class JwtUtils {
     public JwtUtils(@Qualifier("jwtSecret") String jwtSecretString) {
         this.jwtSecret = Keys.hmacShaKeyFor(jwtSecretString.getBytes(StandardCharsets.UTF_8));
     }
-
-
 
     public String generateToken(Long userId, String username, UserRole role) {
         return Jwts.builder()
@@ -44,7 +43,7 @@ public class JwtUtils {
                 .getPayload();
         var id = Long.parseLong(claims.getId());
         if (!(claims.get("roles") instanceof List<?>)) {
-            log.error("Failed to parse user roles {}",claims.get("roles") );
+            log.error("Failed to parse user roles {}", claims.get("roles"));
             throw new IllegalArgumentException("Failed to parse user roles");
         }
         var roles = (List<String>) claims.get("roles");
