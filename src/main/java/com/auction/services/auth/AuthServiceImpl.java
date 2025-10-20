@@ -1,6 +1,7 @@
 package com.auction.services.auth;
 
 import com.auction.models.user.UserRole;
+import com.auction.repository.RefreshTokenRepository;
 import com.auction.repository.UserRepository;
 import com.auction.models.user.User;
 import com.auction.services.auth.exceptions.EmailOccupiedException;
@@ -17,7 +18,10 @@ import java.util.UUID;
 public class AuthServiceImpl implements AuthService {
     private UserRepository userRepository;
     private PasswordEncoder passwordEncoder;
+    private RefreshTokenRepository refreshTokenRepository;
     private JwtUtils jwtUtils;
+
+    private static final long ONE_MONTH = 1000L * 60 * 60 * 24 * 30;
 
     @Override
     public TokenPair register(String email, String userName, String password) {
@@ -25,14 +29,19 @@ public class AuthServiceImpl implements AuthService {
             throw new EmailOccupiedException(String.format("Email %s is already occupied", email));
         }
         var passwordHash = passwordEncoder.encode(password);
-        var refreshToken = generateRefreshToken();
         var user = new User();
         user.setName(userName);
         user.setEmail(email);
         user.setPasswordHash(passwordHash);
+        user = userRepository.save(user);
 
-        var userId = userRepository.save(user).getId();
-        var accessToken = jwtUtils.generateToken(userId, userName, UserRole.REGULAR);
+        var accessToken = jwtUtils.generateToken(user.getId(), userName, UserRole.REGULAR);
+        var refreshToken = generateRefreshToken();
+        var refreshTokenEntity = new RefreshTokenEntity();
+        refreshTokenEntity.setUser(user);
+        refreshTokenEntity.setToken(refreshToken);
+        refreshTokenEntity.setExpiresAt(System.currentTimeMillis() + ONE_MONTH);
+        refreshTokenRepository.save(refreshTokenEntity);
 
         return new TokenPair(accessToken, refreshToken);
     }
@@ -44,25 +53,26 @@ public class AuthServiceImpl implements AuthService {
         if (!passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new LoginFailedException("Failed to login. Wrong email or password");
         }
-        var newRefreshToken = generateRefreshToken();
-        user.setRefreshToken(newRefreshToken);
-        userRepository.save(user);
+        var updatedRefreshToken = generateRefreshToken();
+        refreshTokenRepository.updateTokenByUserId(user.getId(),updatedRefreshToken, System.currentTimeMillis() + ONE_MONTH);
 
-        return new TokenPair(jwtUtils.generateToken(user.getId(), user.getName(), user.getRole()), newRefreshToken);
+        return new TokenPair(jwtUtils.generateToken(user.getId(), user.getName(), user.getRole()), updatedRefreshToken);
     }
 
     @Override
-    public TokenPair refresh(long userId, String refreshToken) {
-        var user = userRepository.findById(userId).orElseThrow(
-                () -> new RefreshFailedException("Failed to refresh token, invalid data provided."));
-        if (!refreshToken.equals(user.getRefreshToken())) {
-            throw new RefreshFailedException("Failed to refresh token, invalid data provided.");
+    public TokenPair refresh(String refreshToken) {
+        var tokenEntity = refreshTokenRepository.findByToken(refreshToken).orElseThrow(
+                () -> new RefreshFailedException("Failed to refresh token, invalid data provided.")
+        );
+        if (tokenEntity.getExpiresAt() < System.currentTimeMillis()) {
+            throw new RefreshFailedException("Failed to refresh token, token expired.");
         }
-        var newRefreshToken = generateRefreshToken();
-        user.setRefreshToken(refreshToken);
-        userRepository.save(user);
+        var updatedRefreshToken = generateRefreshToken();
+        tokenEntity.setToken(updatedRefreshToken);
+        refreshTokenRepository.save(tokenEntity);
 
-        return new TokenPair(jwtUtils.generateToken(user.getId(), user.getName(), user.getRole()), newRefreshToken);
+        return new TokenPair(jwtUtils.generateToken(tokenEntity.getUser().getId(), tokenEntity.getUser().getName(),
+                tokenEntity.getUser().getRole()), updatedRefreshToken);
     }
 
     private String generateRefreshToken() {

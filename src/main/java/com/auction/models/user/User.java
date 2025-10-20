@@ -22,11 +22,11 @@ public class User {
 
     private String profileImageUrl;
 
+    @Column(nullable = false, unique = true)
     private String email;
 
     private String passwordHash;
 
-    private String refreshToken;
 
     @ManyToMany
     @JoinTable(
