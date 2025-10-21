@@ -29,7 +29,7 @@ public class ProductController {
         return ResponseEntity.ok(productService.getProduct(id));
     }
 
-    @PostMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(value = "/", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<String> createProduct(@RequestPart ProductCreationDTO dto,
                                                 @RequestPart List<MultipartFile> images,
                                                 @AuthenticationPrincipal CustomUserDetails userDetails) {

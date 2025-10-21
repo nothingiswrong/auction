@@ -17,13 +17,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 public class SecurityConfig {
-    @Value("${jwt.secret}")
-    private String jwtSecret;
-
-    @Bean(name = "jwtSecret")
-    public String getJwtSecret() {
-        return jwtSecret;
-    }
 
     @Bean
     public PasswordEncoder passwordEncoder() {
