@@ -18,7 +18,6 @@ public class ProductServiceImpl implements ProductService{
     private UserRepository userRepository;
     private ImagesStorage imagesStorage;
 
-
     @Override
     public ProductDetailsDTO getProduct(long productId) {
         var product = productRepository.findById(productId).orElseThrow(
