@@ -12,7 +12,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshTokenEntity
     Optional<RefreshTokenEntity> findByToken(String token);
 
     @Modifying
-    @Query("UPDATE RefreshToken r SET r.token = :newToken, r.expiryDate = :expiryDate" +
+    @Query("UPDATE RefreshTokenEntity r SET r.token = :newToken, r.expiresAt = :expiryDate " +
             "WHERE r.user.id = :userId")
     int updateTokenByUserId(@Param("userId") Long userId,
                             @Param("newToken") String newToken,

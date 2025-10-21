@@ -21,6 +21,8 @@ public class JwtUtils {
     private static final long ONE_DAY = 1000 * 60 * 60 * 24;
 
     public JwtUtils(@Qualifier("jwtSecret") String jwtSecretString) {
+        System.out.println("AAAAAA");
+        System.out.println(jwtSecretString);
         this.jwtSecret = Keys.hmacShaKeyFor(jwtSecretString.getBytes(StandardCharsets.UTF_8));
     }
 
