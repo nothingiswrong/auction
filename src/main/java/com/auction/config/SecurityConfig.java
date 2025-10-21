@@ -1,11 +1,13 @@
 package com.auction.config;
 
 import com.auction.controllers.auth.JwtFilter;
+import com.auction.models.user.UserRole;
 import org.h2.engine.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -34,7 +36,13 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-                .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll());
+                .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/product/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/product/**").hasRole(UserRole.REGULAR.toString())
+                        .requestMatchers(HttpMethod.PUT, "/product/**").hasRole(UserRole.REGULAR.toString())
+                        .requestMatchers(HttpMethod.DELETE, "/product/**").hasRole(UserRole.REGULAR.toString())
+
+                        .anyRequest().permitAll());
         return http.build();
     }
 }

@@ -24,7 +24,6 @@ public class JwtFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         var tokenHeader = request.getHeader("Authorization");
-        log.info(tokenHeader);
         if (tokenHeader == null || !tokenHeader.startsWith("Bearer")) {
             filterChain.doFilter(request, response);
             return;
@@ -33,14 +32,12 @@ public class JwtFilter extends OncePerRequestFilter {
         CustomUserDetails userDetails;
         try {
             userDetails = jwtUtils.getUserDetails(token);
-        } catch (IllegalArgumentException e) {
+        } catch (Exception e) {
             filterChain.doFilter(request, response);
-            log.info("EXCEPT", e.getMessage());
             return;
         }
         var authentication = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(authentication);
-        log.info(authentication.getName());
         filterChain.doFilter(request, response);
     }
 }

@@ -2,8 +2,11 @@ package com.auction.controllers.product;
 
 import com.auction.models.product.ProductQuality;
 import com.auction.models.user.UserRole;
+import com.auction.repository.ProductRepository;
 import com.auction.services.auth.JwtUtils;
 import com.auction.services.product.ProductCreationDTO;
+import com.auction.services.product.ProductDetailsDTO;
+import com.auction.services.product.ProductUpdateDTO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,12 +34,14 @@ class ProductControllerTest {
     @Autowired
     private JwtUtils jwtUtils;
 
+    @Autowired
+    private ProductRepository productRepository;
+
     User requestUser;
 
     String accessToken;
 
     private ObjectMapper objectMapper = new ObjectMapper();
-
 
     @BeforeEach
     void setRequestUser() {
@@ -51,7 +56,7 @@ class ProductControllerTest {
     }
 
     @Test
-    @Sql(scripts = {"/data/cleanup.sql", "/data/insert_test_data.sql",  })
+    @Sql(scripts = {"/data/cleanup.sql", "/data/insert_test_data.sql",})
     void createProductSuccess() throws Exception {
 
         var dto = new ProductCreationDTO();
@@ -67,7 +72,7 @@ class ProductControllerTest {
                 objectMapper.writeValueAsBytes(dto)
         );
 
-        var imagePart =  new MockMultipartFile(
+        var imagePart = new MockMultipartFile(
                 "images",
                 "image.jpg",
                 MediaType.IMAGE_JPEG_VALUE,
@@ -75,15 +80,57 @@ class ProductControllerTest {
         );
 
         var idStr = mockMvc.perform(MockMvcRequestBuilders.multipart("/product/")
-                .file(productPart)
-                .file(imagePart)
-                .header("Authorization", accessToken)
-                .contentType(MediaType.MULTIPART_FORM_DATA))
+                        .file(productPart)
+                        .file(imagePart)
+                        .header("Authorization", accessToken)
+                        .contentType(MediaType.MULTIPART_FORM_DATA))
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        assertFalse(idStr.isEmpty());
+        assertTrue(productRepository.existsById(Long.parseLong(idStr)));
     }
+
+    @Test
+    @Sql(scripts = {"/data/cleanup.sql", "/data/insert_test_data.sql",})
+    void createProductFailed_InvalidAccessToken() throws Exception {
+        mockMvc.perform(MockMvcRequestBuilders.multipart("/product/")
+                        .header("Authorization", accessToken + "xxx")
+                        .contentType(MediaType.MULTIPART_FORM_DATA))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @Sql(scripts = {"/data/cleanup.sql", "/data/insert_test_data.sql"})
+    void updateProductSuccess() throws Exception {
+        var dto = new ProductUpdateDTO();
+        dto.setId(101);
+        dto.setName("Apple iPhone 14");
+        dto.setPrice(new BigDecimal("799.99"));
+        dto.setDescription("Brand new iPhone 14 with 128GB storage, Midnight color");
+
+        mockMvc.perform(MockMvcRequestBuilders.put("/product/" + 101)
+                        .header("Authorization", accessToken)
+                        .content(objectMapper.writeValueAsString(dto))
+                        .contentType(MediaType.APPLICATION_JSON_VALUE))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+    }
+
+    @Test
+    @Sql(scripts = {"/data/cleanup.sql", "/data/insert_test_data.sql"})
+    void getProductSuccess() throws Exception {
+        var productStr = mockMvc.perform(MockMvcRequestBuilders.get("/product/" + 101))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        var productDto = objectMapper.readValue(productStr, ProductDetailsDTO.class);
+        assertNotNull(productDto);
+
+    }
+
 
 }
