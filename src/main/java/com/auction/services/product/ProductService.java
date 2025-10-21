@@ -1,7 +1,7 @@
 package com.auction.services.product;
 
 public interface ProductService {
-    ProductDTO getProduct(long productId);
+    ProductDetailsDTO getProduct(long productId);
 
     long createProduct(long userId, ProductCreationDTO dto);
 

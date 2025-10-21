@@ -21,7 +21,7 @@ public class Product {
 
     private String description;
 
-    BigDecimal price;
+    private BigDecimal price;
 
     @ElementCollection
     @CollectionTable(
