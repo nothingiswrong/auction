@@ -7,6 +7,7 @@ import com.auction.models.user.User;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Entity
 @Data
@@ -23,5 +24,6 @@ public class Wallet {
 
     private BigDecimal freeBalance;
 
-    private BigDecimal reservedBalance;
+    @CollectionTable
+    private List<ReservedSum> reservedBalance;
 }

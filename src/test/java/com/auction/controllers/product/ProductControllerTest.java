@@ -129,7 +129,6 @@ class ProductControllerTest {
                 .getContentAsString();
         var productDto = objectMapper.readValue(productStr, ProductDetailsDTO.class);
         assertNotNull(productDto);
-
     }
 
 
