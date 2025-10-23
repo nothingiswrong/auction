@@ -57,7 +57,7 @@ public class WalletServiceImpl implements WalletService {
 
     @Override
     @Transactional
-    public void freeReservedSum(long userId, long productId, BigDecimal sum) {
+    public void freeReservedSum(long userId, long productId) {
         var wallet = walletRepository.findByUserIdWithLock(userId).orElseThrow(
                 () -> new NotFoundException("Wallet not found")
         );
@@ -77,8 +77,8 @@ public class WalletServiceImpl implements WalletService {
         var reservedSum = wallet.getReservedBalance().stream().findFirst().orElseThrow(
                 () -> new NotFoundException("Reserved sum not found")
         );
-        if (reservedSum.getSum().compareTo(neededSum) <= 0) {
-            throw new BalanceReservationException("Reserved sum already greater than needed sum");
+        if (reservedSum.getSum().compareTo(neededSum) >= 0) {
+            throw new BalanceReservationException("Reserved sum already greater than needed sum or equal");
         }
         var remainingSum = neededSum.subtract(reservedSum.getSum());
         assertSufficientBalance(wallet, remainingSum);

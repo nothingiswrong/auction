@@ -9,7 +9,7 @@ public interface WalletService {
 
     void reserveSum(long userId, long productId, BigDecimal sum);
 
-    void freeReservedSum(long userId, long productId, BigDecimal sum);
+    void freeReservedSum(long userId, long productId);
 
     void increaseReservedSumUntilNeededSum(long userId, long productId, BigDecimal sum);
 }
