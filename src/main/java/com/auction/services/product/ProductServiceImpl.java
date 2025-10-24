@@ -13,7 +13,7 @@ import java.util.ArrayList;
 
 @Service
 @AllArgsConstructor
-public class ProductServiceImpl implements ProductService{
+public class ProductServiceImpl implements ProductService {
     private ProductRepository productRepository;
     private UserRepository userRepository;
     private ImagesStorage imagesStorage;
@@ -48,7 +48,7 @@ public class ProductServiceImpl implements ProductService{
         product.setSeller(userRepository.getReferenceById(userId));
 
         var imageUrls = new ArrayList<String>();
-        for (var imageStream: dto.getImages()) {
+        for (var imageStream : dto.getImages()) {
             imageUrls.add(imagesStorage.saveImage(imageStream));
         }
         product.setImageUrls(imageUrls);
@@ -71,5 +71,17 @@ public class ProductServiceImpl implements ProductService{
     @Override
     public void deleteProduct(long userId, long productId) {
         throw new RuntimeException("Not implemented yet");
+    }
+
+    @Override
+    public void addProductToCart(long userId, long productId) {
+        if (!productRepository.existsById(productId)) {
+            throw new NotFoundException(String.format("Product with id: %d not found", productId));
+        }
+        var user = userRepository.findById(userId).orElseThrow(
+                () -> new NotFoundException(String.format("User with id: %d not found", userId))
+        );
+        user.getCartProducts().add(productRepository.getReferenceById(productId));
+        userRepository.save(user);
     }
 }

@@ -8,4 +8,6 @@ public interface ProductService {
     void updateProduct(long userId, ProductUpdateDTO dto);
 
     void deleteProduct(long userId, long productId);
+
+    void addProductToCart(long userId, long productId);
 }

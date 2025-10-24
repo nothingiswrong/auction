@@ -12,4 +12,6 @@ public interface WalletService {
     void freeReservedSum(long userId, long productId);
 
     void increaseReservedSumUntilNeededSum(long userId, long productId, BigDecimal sum);
+
+    void commitReservedSum(long userId, long productId);
 }

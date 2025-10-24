@@ -61,9 +61,12 @@ public class WalletServiceImpl implements WalletService {
         var wallet = walletRepository.findByUserIdWithLock(userId).orElseThrow(
                 () -> new NotFoundException("Wallet not found")
         );
-        var reservedSum = wallet.getReservedBalance().stream().findFirst().orElseThrow(
-                () -> new NotFoundException("Reserved sum not found")
-        );
+        var reservedSum = wallet.getReservedBalance().stream()
+                .filter(s -> s.getProductId() == productId)
+                .findFirst()
+                .orElseThrow(
+                        () -> new NotFoundException("Reserved sum not found")
+                );
         wallet.getReservedBalance().remove(reservedSum);
         wallet.setFreeBalance(wallet.getFreeBalance().add(reservedSum.getSum()));
     }
@@ -74,9 +77,12 @@ public class WalletServiceImpl implements WalletService {
         var wallet = walletRepository.findByUserIdWithLock(userId).orElseThrow(
                 () -> new NotFoundException("Wallet not found")
         );
-        var reservedSum = wallet.getReservedBalance().stream().findFirst().orElseThrow(
-                () -> new NotFoundException("Reserved sum not found")
-        );
+        var reservedSum = wallet.getReservedBalance().stream()
+                .filter(s -> s.getProductId() == productId)
+                .findFirst()
+                .orElseThrow(
+                        () -> new NotFoundException("Reserved sum not found")
+                );
         if (reservedSum.getSum().compareTo(neededSum) >= 0) {
             throw new BalanceReservationException("Reserved sum already greater than needed sum or equal");
         }
@@ -84,6 +90,20 @@ public class WalletServiceImpl implements WalletService {
         assertSufficientBalance(wallet, remainingSum);
         wallet.setFreeBalance(wallet.getFreeBalance().subtract(remainingSum));
         reservedSum.setSum(neededSum);
+    }
+
+    @Override
+    public void commitReservedSum(long userId, long productId) {
+        var wallet = walletRepository.findByUserIdWithLock(userId).orElseThrow(
+                () -> new NotFoundException("Wallet not found")
+        );
+        var reservedSum = wallet.getReservedBalance().stream()
+                .filter(s -> s.getProductId() == productId)
+                .findFirst()
+                .orElseThrow(
+                        () -> new NotFoundException("Reserved sum not found")
+                );
+        wallet.getReservedBalance().remove(reservedSum);
     }
 
     private void assertSufficientBalance(Wallet wallet, BigDecimal sum) {

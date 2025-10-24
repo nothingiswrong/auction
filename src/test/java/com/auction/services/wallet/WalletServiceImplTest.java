@@ -93,7 +93,6 @@ class WalletServiceImplTest {
         assertThrows(NotFoundException.class, () -> walletService.freeReservedSum(1, 44));
     }
 
-
     @Test
     void increaseReservedSumUntilNeededSumSuccess() {
         wallet.getReservedBalance().add(new ReservedSum(1, BigDecimal.valueOf(33)));

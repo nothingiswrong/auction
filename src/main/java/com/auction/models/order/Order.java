@@ -1,6 +1,7 @@
 package com.auction.models.order;
 
 import com.auction.models.product.Product;
+import com.auction.models.user.User;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -21,9 +22,15 @@ public class Order {
     @ManyToOne(fetch = FetchType.LAZY)
     private Product product;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    private User owner;
+
     private BigDecimal orderPrice;
 
     @CollectionTable
     private List<OrderStageTimeStamp> orderStages;
+
+    @Enumerated(EnumType.STRING)
+    private OrderStage currentStage;
 
 }
