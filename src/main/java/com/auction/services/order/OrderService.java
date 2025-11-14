@@ -9,7 +9,7 @@ public interface OrderService {
 
     Order getOrder(long userId, long orderId);
 
-    List<Order> getUsersOrders(long userId);
+    List<OrderDTO> getUsersOrders(long userId);
 
     long createOrderAndPay(long userId, long productId);
 

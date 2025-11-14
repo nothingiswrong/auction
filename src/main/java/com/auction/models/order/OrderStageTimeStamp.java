@@ -7,15 +7,18 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
+@Entity
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrderStageTimeStamp {
-    @ManyToOne(fetch = FetchType.LAZY)
-    private Order order;
+    @EmbeddedId
+    private OrderStageTimeStampId orderStageTimeStampId;
 
-    @Enumerated(EnumType.STRING)
-    private OrderStage orderStage;
+    @MapsId("orderId")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id")
+    private Order order;
 
     private Instant time;
 }

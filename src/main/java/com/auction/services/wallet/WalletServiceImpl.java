@@ -93,6 +93,12 @@ public class WalletServiceImpl implements WalletService {
     }
 
     @Override
+    public void increaseReservedSumUntilNeededSumOrCreate(long userId, long productId, BigDecimal sum) {
+
+    }
+
+    @Override
+    @Transactional
     public void commitReservedSum(long userId, long productId) {
         var wallet = walletRepository.findByUserIdWithLock(userId).orElseThrow(
                 () -> new NotFoundException("Wallet not found")

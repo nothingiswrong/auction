@@ -27,10 +27,10 @@ public class Order {
 
     private BigDecimal orderPrice;
 
+    @ElementCollection
     @CollectionTable
     private List<OrderStageTimeStamp> orderStages;
 
     @Enumerated(EnumType.STRING)
     private OrderStage currentStage;
-
 }

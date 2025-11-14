@@ -24,6 +24,7 @@ public class Wallet {
 
     private BigDecimal freeBalance;
 
+    @ElementCollection
     @CollectionTable
     private List<ReservedSum> reservedBalance;
 }

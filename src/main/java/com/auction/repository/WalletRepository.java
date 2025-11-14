@@ -11,6 +11,6 @@ import java.util.Optional;
 
 public interface WalletRepository extends JpaRepository<Wallet, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT w FROM Wallet WHERE w.user_id = :user_id")
-    Optional<Wallet> findByUserIdWithLock(@Param("user_id") long userId);
+    @Query("SELECT w FROM Wallet w WHERE w.user.id = :userId")
+    Optional<Wallet> findByUserIdWithLock(@Param("userId") long userId);
 }

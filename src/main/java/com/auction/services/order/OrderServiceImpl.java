@@ -9,6 +9,8 @@ import com.auction.models.wallet.Wallet;
 import com.auction.repository.OrderRepository;
 import com.auction.repository.ProductRepository;
 import com.auction.repository.UserRepository;
+import com.auction.services.product.ProductDetailsDTO;
+import com.auction.services.product.SellerDTO;
 import com.auction.services.wallet.WalletService;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
@@ -19,7 +21,7 @@ import java.util.List;
 
 @Service
 @AllArgsConstructor
-public class OrderServiceImpl implements OrderService{
+public class OrderServiceImpl implements OrderService {
     private ProductRepository productRepository;
     private UserRepository userRepository;
     private OrderRepository orderRepository;
@@ -54,13 +56,31 @@ public class OrderServiceImpl implements OrderService{
     }
 
     @Override
-    public List<Order> getUsersOrders(long userId) {
-        return orderRepository.findByOwnerId(userId);
+    public List<OrderDTO> getUsersOrders(long userId) {
+        var orders = orderRepository.findByOwnerId(userId);
+        return orders.stream().map(order ->
+                new OrderDTO(order.getId(),
+                        new ProductDetailsDTO(
+                                order.getProduct().getId(),
+                                order.getProduct().getName(),
+                                order.getProduct().getPrice(),
+                                order.getProduct().getDescription(),
+                                order.getProduct().getQuality(),
+                                order.getProduct().getImageUrls(),
+                                new SellerDTO(
+                                        order.getProduct().getSeller().getId(),
+                                        order.getProduct().getSeller().getName(),
+                                        order.getProduct().getSeller().getProfileImageUrl()
+                                )
+                        ), order.getOrderStages(), order.getOrderPrice())
+        ).toList();
     }
 
     @Override
     public long createOrderAndPay(long userId, long productId) {
-        return 0;
+        var orderId = createOrder(userId, productId);
+        payForOrder(userId, orderId);
+        return orderId;
     }
 
     @Override
