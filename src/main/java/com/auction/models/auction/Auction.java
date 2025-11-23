@@ -24,6 +24,9 @@ public class Auction {
     @ManyToOne
     private User owner;
 
+    @ManyToOne
+    private User winner;
+
     @OneToOne
     private Product product;
 

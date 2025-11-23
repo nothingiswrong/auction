@@ -12,4 +12,6 @@ public interface AuctionService {
     void buyAuction(long userId, long auctionId);
 
     AuctionDTO getAuction(long auctionId);
+
+    void finishAuctionByTime(long auctionId);
 }

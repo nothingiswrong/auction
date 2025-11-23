@@ -8,16 +8,20 @@ import com.auction.models.auction.Bid;
 import com.auction.models.auction.BidHistoryItem;
 import com.auction.models.product.SaleStatus;
 import com.auction.repository.*;
+import com.auction.services.auction.finishscheduling.AuctionFinishJob;
 import com.auction.services.order.OrderService;
 import com.auction.services.wallet.WalletService;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.quartz.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
@@ -33,6 +37,7 @@ public class AuctionServiceImpl implements AuctionService {
 
     private WalletService walletService;
     private OrderService orderService;
+    private Scheduler scheduler;
 
     private TransactionTemplate txTemplate;
 
@@ -43,6 +48,13 @@ public class AuctionServiceImpl implements AuctionService {
         var product = productRepository.findByIdWithLock(auctionStartDTO.getProductId()).orElseThrow(
                 () -> new NotFoundException(String.format("Product with id %d not found", auctionStartDTO.getProductId()))
         );
+        if (product.getSeller().getId() != userId) {
+            throw new NotFoundException(String.format("User with id %d not found", userId));
+        }
+        if (product.getSaleStatus() != SaleStatus.ON_SALE) {
+            throw new IllegalAuctionStateException(String.format(
+                    "Can't start auction of product with id %d because it's status is not ON_SALE", product.getId()));
+        }
         product.setSaleStatus(SaleStatus.AUCTION);
 
         var auction = new Auction();
@@ -53,7 +65,13 @@ public class AuctionServiceImpl implements AuctionService {
         auction.setBuySum(auctionStartDTO.getBuySum());
         auction.setOwner(userRepository.getReferenceById(userId));
 
-        return auctionRepository.save(auction).getId();
+        auction = auctionRepository.save(auction);
+        try {
+            scheduleAuctionFinishJob(auction);
+        } catch (SchedulerException e) {
+            throw new RuntimeException(e);
+        }
+        return auction.getId();
     }
 
     @Override
@@ -62,6 +80,9 @@ public class AuctionServiceImpl implements AuctionService {
         var auction = auctionRepository.findByIdWithLock(auctionId).orElseThrow(
                 () -> new NotFoundException(String.format("Auction with id %d not found", auctionId))
         );
+        if (auction.getProduct().getSeller().getId() != userId) {
+            throw new ForbiddenActionException(String.format("User with id %d cannot perform this action", userId));
+        }
         auction.setAuctionStatus(AuctionStatus.CANCELED);
         var product = productRepository.findByIdWithLock(auction.getProduct().getId()).orElseThrow(
                 () -> new NotFoundException(String.format("Product with id %d not found", auction.getProduct().getId()))
@@ -147,5 +168,70 @@ public class AuctionServiceImpl implements AuctionService {
             }
             return null;
         });
+    }
+
+    @Override
+    public void finishAuctionByTime(long auctionId) {
+        txTemplate.execute( status -> {
+            var auction = auctionRepository.findByIdWithLock(auctionId).orElseThrow(
+                    () -> new NotFoundException(String.format("Auction with id %d not found", auctionId))
+            );
+            if (auction.getAuctionEndTime().compareTo(Instant.now()) < 0) {
+                throw new IllegalAuctionStateException(String.format("The end time of the auction with id %d has not yet arrived", auctionId));
+            }
+            auction.setAuctionStatus(AuctionStatus.FINISHING);
+            return null;
+        });
+        txTemplate.execute(status -> {
+            var auction = auctionRepository.findByIdWithLock(auctionId).get();
+            removeLateBidsAfterAuctionFinished(auction);
+            var maxBid = bidRepository.findTopByAuctionIdOrderBySumDesc(auctionId).orElseThrow(
+                    () -> new IllegalAuctionStateException(String.format("Failed to get max bid of auction with id %d", auctionId))
+            );
+            var winner = maxBid.getOwner();
+            auction.setWinner(winner);
+            auction.setAuctionStatus(AuctionStatus.FINISHED_BY_TIME);
+            CompletableFuture.runAsync(() -> cleanupAfterAuctionFinishedSuccessfully(auction, winner.getId()));
+            return null;
+        });
+    }
+
+    private void removeLateBidsAfterAuctionFinished(Auction auction) {
+        var lateBids = bidRepository.findByAuctionIdAndTimeGreaterThanEqual( auction.getId(), auction.getAuctionEndTime());
+        var validBids = new ArrayList<Bid>();
+        var inValidBids = new ArrayList<Bid>();
+        for (var bid : lateBids) {
+            var previousBidHistoryItemOptional = bidHistoryRepository.findTopByAuctionIdAndOwnerIdAndTimeLessThanOrderByTimeDesc(
+                    auction.getId(), bid.getOwner().getId(), auction.getAuctionEndTime());
+            if (previousBidHistoryItemOptional.isPresent()) {
+                var previousBidHistoryItem = previousBidHistoryItemOptional.get();
+                bid.setTime(previousBidHistoryItem.getTime());
+                bid.setSum(previousBidHistoryItem.getSum());
+                validBids.add(bid);
+            } else {
+                inValidBids.add(bid);
+            }
+        }
+        bidRepository.deleteAll(inValidBids);
+        bidRepository.saveAll(validBids);
+    }
+
+    private void scheduleAuctionFinishJob(Auction auction) throws SchedulerException {
+        var jobKey = JobKey.jobKey(Long.toString(auction.getId()), "auctions");
+        var jobDataMap = new JobDataMap();
+        jobDataMap.put("auctionId", auction.getId());
+        var jobDetail = JobBuilder.newJob(AuctionFinishJob.class)
+                .withIdentity(jobKey)
+                .usingJobData(jobDataMap)
+                .storeDurably()
+                .build();
+        var trigger = TriggerBuilder.newTrigger()
+                .withIdentity("Auction" + auction.getId() + "trigger", "auctions")
+                .forJob(jobDetail)
+                .startAt(Date.from(auction.getAuctionEndTime()))
+                .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                        .withMisfireHandlingInstructionFireNow())
+                .build();
+        scheduler.scheduleJob(trigger);
     }
 }

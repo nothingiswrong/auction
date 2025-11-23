@@ -18,5 +18,4 @@ public interface AuctionRepository extends JpaRepository<Auction, Long> {
 
     @Query("SELECT b FROM Bid b where b.auction.id = :auctionId")
     Stream<Bid> findBidsById(@Param("auctionId") long auctionId);
-
 }
