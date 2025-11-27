@@ -7,6 +7,8 @@ import java.util.List;
 public interface OrderService {
     long createOrder(long userId, long productId);
 
+    long createAuctionPrizeOrder(long userId, long productId);
+
     Order getOrder(long userId, long orderId);
 
     List<OrderDTO> getUsersOrders(long userId);

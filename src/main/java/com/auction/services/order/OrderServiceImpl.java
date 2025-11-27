@@ -34,7 +34,7 @@ public class OrderServiceImpl implements OrderService {
                 () -> new NotFoundException("Product not found")
         );
         if (product.getSaleStatus() != SaleStatus.ON_SALE) {
-            throw new OrderStateException("Can't order a product which status is " + product.getSaleStatus());
+            throw new OrderStateException(String.format("Can't order a product with id %d. Status is %s", productId, product.getSaleStatus()));
         }
         if (orderRepository.existsByProductId(productId)) {
             throw new DuplicateException("Order already exists");
@@ -46,6 +46,11 @@ public class OrderServiceImpl implements OrderService {
         order.setOrderStages(new ArrayList<>());
         order.setCurrentStage(OrderStage.WAITING_FOR_PAYMENT);
         return orderRepository.save(order).getId();
+    }
+
+    @Override
+    public long createAuctionPrizeOrder(long userId, long productId) {
+        return 0;
     }
 
     @Override

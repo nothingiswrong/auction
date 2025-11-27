@@ -10,7 +10,6 @@ import com.auction.models.user.User;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.stream.Stream;
 
 @Entity
 @Data

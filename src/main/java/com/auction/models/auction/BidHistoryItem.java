@@ -1,10 +1,36 @@
 package com.auction.models.auction;
 
-import jakarta.persistence.Entity;
+import jakarta.persistence.*;
+import com.auction.models.user.User;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.time.Instant;
 
 @Entity
-public class BidHistoryItem extends Bid {
+@Table(name = "bid_history")
+@NoArgsConstructor
+public class BidHistoryItem {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private long id;
+
+    @ManyToOne
+    private Auction auction;
+
+    @ManyToOne
+    private User owner;
+
+    private BigDecimal sum;
+
+    private Instant time;
+
     public BidHistoryItem(Bid bid) {
-        super(bid.getId(), bid.getAuction(), bid.getOwner(), bid.getSum(), bid.getTime());
+        this.sum = bid.getSum();
+        this.owner = bid.getOwner();
+        this.auction = bid.getAuction();
+        this.time = bid.getTime();
     }
 }
+

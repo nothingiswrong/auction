@@ -94,7 +94,17 @@ public class WalletServiceImpl implements WalletService {
 
     @Override
     public void increaseReservedSumUntilNeededSumOrCreate(long userId, long productId, BigDecimal sum) {
-
+        var wallet = walletRepository.findByUserIdWithLock(userId).orElseThrow(
+                () -> new NotFoundException("Wallet not found")
+        );
+        var reservedSum = wallet.getReservedBalance().stream()
+                .filter(s -> s.getProductId() == productId)
+                .findFirst();
+        if (reservedSum.isPresent()) {
+            increaseReservedSumUntilNeededSum(userId, productId, sum);
+            return;
+        }
+        reserveSum(userId, productId, sum);
     }
 
     @Override

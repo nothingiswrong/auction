@@ -39,6 +39,17 @@ VALUES
 -- ===============================
 INSERT INTO refresh_token_entity (id, token, user_id, expires_at)
 VALUES
-    (1, 'token-alice-123', 1, DATEDIFF('SECOND', TIMESTAMP '1970-01-01 00:00:00', NOW()) + 30 * 24 * 60 * 60),
-    (2, 'token-bob-456', 2, DATEDIFF('SECOND', TIMESTAMP '1970-01-01 00:00:00', NOW()) + 30 * 24 * 60 * 60),
-    (3, 'token-charlie-789', 3, DATEDIFF('SECOND', TIMESTAMP '1970-01-01 00:00:00', NOW()) + 30 * 24 * 60 * 60);
+    (1, 'token-alice-123', 1, EXTRACT(EPOCH FROM NOW()) + 30 * 24 * 60 * 60),
+    (2, 'token-bob-456', 2, EXTRACT(EPOCH FROM NOW()) + 30 * 24 * 60 * 60),
+    (3, 'token-charlie-789', 3, EXTRACT(EPOCH FROM NOW()) + 30 * 24 * 60 * 60);
+
+
+-- ===============================
+-- WALLETS
+-- ===============================
+INSERT INTO wallet (id, user_id, free_balance)
+VALUES
+    (1, 1, 1500.00),   -- Alice
+    (2, 2, 250.50),    -- Bob
+    (3, 3, 0.00);      -- Charlie
+

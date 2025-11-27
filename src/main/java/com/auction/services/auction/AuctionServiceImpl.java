@@ -64,6 +64,7 @@ public class AuctionServiceImpl implements AuctionService {
         auction.setProduct(product);
         auction.setBuySum(auctionStartDTO.getBuySum());
         auction.setOwner(userRepository.getReferenceById(userId));
+        auction.setAuctionStatus(AuctionStatus.RUNNING);
 
         auction = auctionRepository.save(auction);
         try {
@@ -97,11 +98,24 @@ public class AuctionServiceImpl implements AuctionService {
         var auction = auctionRepository.findByIdWithLock(auctionId).orElseThrow(
                 () -> new NotFoundException(String.format("Auction with id %d not found", auctionId))
         );
+        if (!userRepository.existsById(userId)) {
+            throw new NotFoundException(String.format("User with id %d not found", userId));
+        }
+        if (auction.getAuctionStatus() != AuctionStatus.RUNNING) {
+            throw new IllegalAuctionStateException(String.format("Auction with id %d is not running", auctionId));
+        }
         var highestBidOptional = bidRepository.findTopByAuctionOrderBySumDesc(auction);
         var currentBidOptional = bidRepository.findByOwnerId(userId);
-        if (highestBidOptional.isPresent() &&
-                (sum.compareTo(highestBidOptional.get().getSum()) <= 0 || highestBidOptional.get().getOwner().getId() == userId)) {
-            throw new ForbiddenActionException("Bid conditions are violated");
+        if (sum.compareTo(auction.getStartPrice()) < 0) {
+            throw new IllegalAuctionStateException("Sum is too low");
+        }
+        if (highestBidOptional.isPresent()) {
+            if (sum.compareTo(highestBidOptional.get().getSum()) <= 0 || highestBidOptional.get().getOwner().getId() == userId) {
+                throw new IllegalAuctionStateException("Bid conditions are violated");
+            }
+            if (sum.subtract(highestBidOptional.get().getSum()).compareTo(auction.getMinStep()) < 0) {
+                throw new IllegalAuctionStateException("Sum is too low");
+            }
         }
         Bid bid;
         if (currentBidOptional.isPresent()) {
@@ -129,8 +143,8 @@ public class AuctionServiceImpl implements AuctionService {
         );
         walletService.increaseReservedSumUntilNeededSumOrCreate(userId, auction.getProduct().getId(), auction.getBuySum());
         auction.setAuctionStatus(AuctionStatus.FINISHED_WITH_BUYOUT);
-        auction.getProduct().setSaleStatus(SaleStatus.SOLD);
-        orderService.createOrder(userId, auction.getProduct().getId());
+        auction.getProduct().setSaleStatus(SaleStatus.GOT_AUCTIONED);
+        orderService.createAuctionPrizeOrder(userId, auction.getProduct().getId());
         CompletableFuture.runAsync(() -> cleanupAfterAuctionFinishedSuccessfully(auction, userId));
     }
 
@@ -165,6 +179,7 @@ public class AuctionServiceImpl implements AuctionService {
                 });
             } catch (Exception e) {
                 log.error("Error while rolling back bids of auction of product with id {}. {}", productId, e.getMessage());
+                throw new RuntimeException(e);
             }
             return null;
         });
@@ -172,7 +187,7 @@ public class AuctionServiceImpl implements AuctionService {
 
     @Override
     public void finishAuctionByTime(long auctionId) {
-        txTemplate.execute( status -> {
+        txTemplate.execute(status -> {
             var auction = auctionRepository.findByIdWithLock(auctionId).orElseThrow(
                     () -> new NotFoundException(String.format("Auction with id %d not found", auctionId))
             );
@@ -197,7 +212,7 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     private void removeLateBidsAfterAuctionFinished(Auction auction) {
-        var lateBids = bidRepository.findByAuctionIdAndTimeGreaterThanEqual( auction.getId(), auction.getAuctionEndTime());
+        var lateBids = bidRepository.findByAuctionIdAndTimeGreaterThanEqual(auction.getId(), auction.getAuctionEndTime());
         var validBids = new ArrayList<Bid>();
         var inValidBids = new ArrayList<Bid>();
         for (var bid : lateBids) {
@@ -232,6 +247,6 @@ public class AuctionServiceImpl implements AuctionService {
                 .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                         .withMisfireHandlingInstructionFireNow())
                 .build();
-        scheduler.scheduleJob(trigger);
+        scheduler.scheduleJob(jobDetail, trigger);
     }
 }
