@@ -5,6 +5,7 @@ import com.auction.exceptions.NotFoundException;
 import com.auction.models.product.Product;
 import com.auction.repository.ProductRepository;
 import com.auction.repository.UserRepository;
+import com.auction.services.product.mapper.ProductMapper;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import com.auction.models.product.SaleStatus;
@@ -22,19 +23,7 @@ public class ProductServiceImpl implements ProductService {
     public ProductDetailsDTO getProduct(long productId) {
         var product = productRepository.findById(productId).orElseThrow(
                 () -> new NotFoundException("Product not found"));
-        return new ProductDetailsDTO(
-                product.getId(),
-                product.getName(),
-                product.getPrice(),
-                product.getDescription(),
-                product.getQuality(),
-                product.getImageUrls(),
-                new SellerDTO(
-                        product.getSeller().getId(),
-                        product.getSeller().getName(),
-                        product.getSeller().getProfileImageUrl()
-                )
-        );
+        return ProductMapper.toDto(product);
     }
 
     @Override

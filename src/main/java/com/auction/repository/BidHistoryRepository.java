@@ -1,13 +1,18 @@
 package com.auction.repository;
 
-import com.auction.models.auction.Bid;
 import com.auction.models.auction.BidHistoryItem;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public interface BidHistoryRepository extends JpaRepository<BidHistoryItem, Long> {
-    Optional<Bid> findTopByAuctionIdAndOwnerIdAndTimeLessThanOrderByTimeDesc(long auctionId, long ownerId, Instant time);
+    Optional<BidHistoryItem> findTopByAuctionIdAndOwnerIdAndTimeLessThanOrderByTimeDesc(long auctionId, long ownerId, Instant time);
+
+    Stream<BidHistoryItem> findAllByAuctionId(long auctionId);
+
+    List<BidHistoryItem> findTop10ByAuctionIdOrderBySumDesc(long auctionId);
 
 }

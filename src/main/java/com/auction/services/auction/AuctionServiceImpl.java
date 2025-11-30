@@ -9,6 +9,7 @@ import com.auction.models.auction.BidHistoryItem;
 import com.auction.models.product.SaleStatus;
 import com.auction.repository.*;
 import com.auction.services.auction.finishscheduling.AuctionFinishJob;
+import com.auction.services.auction.mapper.AuctionMapper;
 import com.auction.services.order.OrderService;
 import com.auction.services.wallet.WalletService;
 import jakarta.transaction.Transactional;
@@ -154,7 +155,7 @@ public class AuctionServiceImpl implements AuctionService {
         var auction = auctionRepository.findById(auctionId).orElseThrow(
                 () -> new NotFoundException(String.format("Auction with id %d not found", auctionId))
         );
-        return null;
+        return AuctionMapper.toDto(auction, bidHistoryRepository);
     }
 
     private void cleanupAfterAuctionFinishedSuccessfully(Auction auction, long winnerId) {

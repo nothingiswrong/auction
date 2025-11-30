@@ -2,14 +2,10 @@ package com.auction.services.auction;
 
 import com.auction.models.auction.Auction;
 import com.auction.models.auction.AuctionStatus;
-import com.auction.models.auction.Bid;
+import com.auction.models.auction.BidHistoryItem;
 import com.auction.models.product.SaleStatus;
-import com.auction.repository.AuctionRepository;
-import com.auction.repository.BidRepository;
-import com.auction.repository.ProductRepository;
-import com.auction.repository.WalletRepository;
+import com.auction.repository.*;
 import com.auction.services.wallet.exceptions.InsufficientFundsException;
-import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +26,6 @@ import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -63,6 +58,8 @@ public class AuctionServiceFullTest {
     WalletRepository walletRepository;
     @Autowired
     BidRepository bidRepository;
+    @Autowired
+    BidHistoryRepository bidHistoryRepository;
     @Autowired
     TransactionTemplate txTemplate;
 
@@ -166,7 +163,7 @@ public class AuctionServiceFullTest {
         walletRepository.saveAll(wallets);
         var random = new Random();
         var counter = new AtomicInteger(0);
-        var tasksCount = 1000;
+        var tasksCount = 5000;
         var latch = new CountDownLatch(tasksCount);
         var executor = Executors.newFixedThreadPool(40);
 
@@ -193,10 +190,11 @@ public class AuctionServiceFullTest {
         executor.shutdown();
         log.info("EXCEPTIONS: {}", counter.get());
         txTemplate.execute(status -> {
-            var bids = bidRepository.findAllByAuctionId(auctionId).sorted(Comparator.comparing(Bid::getTime)).toList();
-            for (int i = 1; i < bids.size(); i++) {
-                assertTrue(bids.get(i).getSum().compareTo(bids.get(i-1).getSum()) > 0);
-                assertTrue(bids.get(i).getOwner().getId() != bids.get(i-1).getOwner().getId());
+            var bidHistoryItems = bidHistoryRepository.findAllByAuctionId(auctionId).sorted(Comparator.comparing(BidHistoryItem::getTime)).toList();
+            log.info("LENGTH: {}", bidHistoryItems.size());
+            for (int i = 1; i < bidHistoryItems.size(); i++) {
+                assertTrue(bidHistoryItems.get(i).getSum().compareTo(bidHistoryItems.get(i-1).getSum()) > 0);
+                assertTrue(bidHistoryItems.get(i).getOwner().getId() != bidHistoryItems.get(i-1).getOwner().getId());
             }
             return null;
         });

@@ -11,6 +11,7 @@ import com.auction.repository.ProductRepository;
 import com.auction.repository.UserRepository;
 import com.auction.services.product.ProductDetailsDTO;
 import com.auction.services.product.SellerDTO;
+import com.auction.services.product.mapper.ProductMapper;
 import com.auction.services.wallet.WalletService;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
@@ -65,19 +66,8 @@ public class OrderServiceImpl implements OrderService {
         var orders = orderRepository.findByOwnerId(userId);
         return orders.stream().map(order ->
                 new OrderDTO(order.getId(),
-                        new ProductDetailsDTO(
-                                order.getProduct().getId(),
-                                order.getProduct().getName(),
-                                order.getProduct().getPrice(),
-                                order.getProduct().getDescription(),
-                                order.getProduct().getQuality(),
-                                order.getProduct().getImageUrls(),
-                                new SellerDTO(
-                                        order.getProduct().getSeller().getId(),
-                                        order.getProduct().getSeller().getName(),
-                                        order.getProduct().getSeller().getProfileImageUrl()
-                                )
-                        ), order.getOrderStages(), order.getOrderPrice())
+                        ProductMapper.toDto(order.getProduct()),
+                        order.getOrderStages(), order.getOrderPrice())
         ).toList();
     }
 
