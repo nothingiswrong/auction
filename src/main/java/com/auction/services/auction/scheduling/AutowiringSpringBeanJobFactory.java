@@ -1,6 +1,5 @@
-package com.auction.services.auction.finishscheduling;
+package com.auction.services.auction.scheduling;
 
-import lombok.NoArgsConstructor;
 import org.quartz.spi.TriggerFiredBundle;
 import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.context.ApplicationContext;

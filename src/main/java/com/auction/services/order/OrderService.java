@@ -16,4 +16,8 @@ public interface OrderService {
     long createOrderAndPay(long userId, long productId);
 
     void payForOrder(long userId, long orderId);
+
+    void deleteOrderByOrderId(long orderId);
+
+    void deleteUsersOrderByProductId(long userId, long productId);
 }

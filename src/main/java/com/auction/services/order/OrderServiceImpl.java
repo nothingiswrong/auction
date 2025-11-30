@@ -5,12 +5,9 @@ import com.auction.exceptions.NotFoundException;
 import com.auction.models.order.Order;
 import com.auction.models.order.OrderStage;
 import com.auction.models.product.SaleStatus;
-import com.auction.models.wallet.Wallet;
 import com.auction.repository.OrderRepository;
 import com.auction.repository.ProductRepository;
 import com.auction.repository.UserRepository;
-import com.auction.services.product.ProductDetailsDTO;
-import com.auction.services.product.SellerDTO;
 import com.auction.services.product.mapper.ProductMapper;
 import com.auction.services.wallet.WalletService;
 import jakarta.transaction.Transactional;
@@ -86,5 +83,15 @@ public class OrderServiceImpl implements OrderService {
         );
         walletService.commitReservedSum(userId, order.getProduct().getId());
         order.setCurrentStage(OrderStage.ON_THE_WAY);
+    }
+
+    @Override
+    public void deleteOrderByOrderId(long orderId) {
+
+    }
+
+    @Override
+    public void deleteUsersOrderByProductId(long userId, long productId) {
+
     }
 }

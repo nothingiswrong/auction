@@ -1,6 +1,6 @@
 package com.auction.config;
 
-import com.auction.services.auction.finishscheduling.AutowiringSpringBeanJobFactory;
+import com.auction.services.auction.scheduling.AutowiringSpringBeanJobFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

@@ -8,8 +8,9 @@ import com.auction.models.auction.Bid;
 import com.auction.models.auction.BidHistoryItem;
 import com.auction.models.product.SaleStatus;
 import com.auction.repository.*;
-import com.auction.services.auction.finishscheduling.AuctionFinishJob;
+import com.auction.services.auction.scheduling.AuctionFinishJob;
 import com.auction.services.auction.mapper.AuctionMapper;
+import com.auction.services.auction.scheduling.ShiftAuctionWinnerJob;
 import com.auction.services.order.OrderService;
 import com.auction.services.wallet.WalletService;
 import jakarta.transaction.Transactional;
@@ -159,7 +160,7 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     private void cleanupAfterAuctionFinishedSuccessfully(Auction auction, long winnerId) {
-        var bidsToRollBack = bidRepository.findAllByOwnerIdNot(winnerId);
+        var bidsToRollBack = bidRepository.findAllByAuctionIdAndOwnerIdNot(auction.getId(), winnerId);
         rollbackBids(bidsToRollBack, auction.getProduct().getId());
         var bid = bidRepository.findByOwnerId(winnerId).orElseThrow(
                 () -> new IllegalAuctionStateException(String.format("Couldn't fine auction winner with id %d", winnerId))
@@ -207,6 +208,11 @@ public class AuctionServiceImpl implements AuctionService {
             var winner = maxBid.getOwner();
             auction.setWinner(winner);
             auction.setAuctionStatus(AuctionStatus.FINISHED_BY_TIME);
+            try {
+                scheduleAuctionPrizeShift(auction);
+            } catch (SchedulerException e) {
+                throw new RuntimeException(e);
+            }
             CompletableFuture.runAsync(() -> cleanupAfterAuctionFinishedSuccessfully(auction, winner.getId()));
             return null;
         });
@@ -245,6 +251,25 @@ public class AuctionServiceImpl implements AuctionService {
                 .withIdentity("Auction" + auction.getId() + "trigger", "auctions")
                 .forJob(jobDetail)
                 .startAt(Date.from(auction.getAuctionEndTime()))
+                .withSchedule(SimpleScheduleBuilder.simpleSchedule()
+                        .withMisfireHandlingInstructionFireNow())
+                .build();
+        scheduler.scheduleJob(jobDetail, trigger);
+    }
+
+    private void scheduleAuctionPrizeShift(Auction auction) throws SchedulerException {
+        var jobKey = JobKey.jobKey(Long.toString(auction.getId()), "auctions");
+        var jobDataMap = new JobDataMap();
+        jobDataMap.put("auctionId", auction.getId());
+        var jobDetail = JobBuilder.newJob(ShiftAuctionWinnerJob.class)
+                .withIdentity(jobKey)
+                .usingJobData(jobDataMap)
+                .storeDurably()
+                .build();
+        var trigger = TriggerBuilder.newTrigger()
+                .withIdentity("Auction" + auction.getId() + "trigger", "auctions")
+                .forJob(jobDetail)
+                .startAt(Date.from(Instant.now().plusSeconds(60 * 60 * 60 * 48)))
                 .withSchedule(SimpleScheduleBuilder.simpleSchedule()
                         .withMisfireHandlingInstructionFireNow())
                 .build();
