@@ -133,4 +133,19 @@ class AuthServiceTest {
         when(refreshTokenRepository.findByToken("refreshI")).thenReturn(Optional.empty());
         assertThrows(RefreshFailedException.class, () -> authService.refresh("refreshI"));
     }
+
+    @Test
+    void refreshFailed_TokenExpired() {
+        var email = "abc@mail.ru";
+        var password = "1234";
+        var username = "Oleg";
+        var exUser = new User(1, username, UserRole.REGULAR, "", email,
+                passwordEncoder.encode("123323"), List.of());
+        var tokenEnt = new RefreshTokenEntity(1, "refresh", exUser, System.currentTimeMillis() - 1000L * 60 * 60);
+
+        when(refreshTokenRepository.findByToken("refreshI")).thenReturn(Optional.of(tokenEnt));
+        assertThrows(RefreshFailedException.class, () -> authService.refresh("refreshI"));
+    }
+
+
 }
